@@ -2,8 +2,9 @@ import gleam/float
 import gleam/list
 import gleam/string
 import lustre/attribute.{type Attribute, attribute}
-import svg_path.{type Path}
-import svg_transform.{type Transform}
+import svg/path.{type Path}
+import svg/styles.{type PaintOrder}
+import svg/transform.{type Transform}
 
 pub fn view_box(
   min_x: Float,
@@ -33,6 +34,10 @@ pub fn stroke(value: String) -> Attribute(a) {
 
 pub fn stroke_width(value: Float) -> Attribute(a) {
   float_attribute("stroke-width", value)
+}
+
+pub fn paint_order(value: PaintOrder) -> Attribute(a) {
+  attribute("paint-order", styles.paint_order_to_string(value))
 }
 
 pub fn width(value: Float) -> Attribute(a) {
@@ -96,9 +101,9 @@ pub fn r(value: Float) -> Attribute(a) {
 }
 
 pub fn d(value: Path) -> Attribute(a) {
-  attribute("d", svg_path.to_string(value))
+  attribute("d", path.to_string(value))
 }
 
 pub fn transform(value: Transform) -> Attribute(a) {
-  attribute("transform", svg_transform.to_string(value))
+  attribute("transform", transform.to_string(value))
 }

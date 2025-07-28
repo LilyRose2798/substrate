@@ -9,10 +9,11 @@ import lustre/attribute.{style} as _attribute
 import lustre/element.{type Element, fragment, to_readable_string} as _element
 import lustre/element/html.{svg}
 import simplifile
-import svg_attribute as attribute
-import svg_element as element
-import svg_path as path
-import svg_transform as transform
+import svg/attribute
+import svg/element
+import svg/path
+import svg/styles
+import svg/transform
 
 pub fn get_footprint(
   library_location: String,
@@ -122,71 +123,31 @@ pub fn main() -> Nil {
 const bg_col = "#001021"
 
 fn create_svg(footprint: Footprint) -> String {
-  let fill = None
-  let stroke = None
-  let stroke_width = None
+  let styles = styles.new()
   let transform = None
   svg([attribute.view_box(-4.0, -4.0, 8.0, 8.0), style("background", bg_col)], [
     element.group(
-      fill:,
-      stroke: Some("#BBBBBB"),
-      stroke_width: Some(0.01),
+      styles: styles
+        |> styles.with_stroke("#BBBBBB")
+        |> styles.with_stroke_width(0.01),
       transform:,
       children: [
-        element.line(
-          fill:,
-          stroke:,
-          stroke_width:,
-          transform:,
-          x1: -4.0,
-          y1: 0.0,
-          x2: 4.0,
-          y2: 0.0,
-        ),
-        element.line(
-          fill:,
-          stroke:,
-          stroke_width:,
-          transform:,
-          x1: 0.0,
-          y1: -4.0,
-          x2: 0.0,
-          y2: 4.0,
-        ),
+        element.line(styles:, transform:, x1: -4.0, y1: 0.0, x2: 4.0, y2: 0.0),
+        element.line(styles:, transform:, x1: 0.0, y1: -4.0, x2: 0.0, y2: 4.0),
       ],
     ),
     element.group(
-      fill:,
-      stroke: Some("#FF00FF"),
-      stroke_width: Some(0.01),
+      styles: styles
+        |> styles.with_stroke("#FF00FF")
+        |> styles.with_stroke_width(0.01),
       transform:,
       children: [
-        element.line(
-          fill:,
-          stroke:,
-          stroke_width:,
-          transform:,
-          x1: -0.05,
-          y1: 0.0,
-          x2: 0.05,
-          y2: 0.0,
-        ),
-        element.line(
-          fill:,
-          stroke:,
-          stroke_width:,
-          transform:,
-          x1: 0.0,
-          y1: -0.05,
-          x2: 0.0,
-          y2: 0.05,
-        ),
+        element.line(styles:, transform:, x1: -0.05, y1: 0.0, x2: 0.05, y2: 0.0),
+        element.line(styles:, transform:, x1: 0.0, y1: -0.05, x2: 0.0, y2: 0.05),
       ],
     ),
     element.group(
-      fill: Some("#CE3431"),
-      stroke:,
-      stroke_width:,
+      styles: styles |> styles.with_fill("#CE3431"),
       transform:,
       children: footprint.pads
         |> list.filter(fn(pad) {
@@ -206,9 +167,7 @@ fn pad_to_element(pad: Pad) -> Element(a) {
   let nh = -1.0 *. h
   let hw = w /. 2.0
   let hh = h /. 2.0
-  let fill = None
-  let stroke = None
-  let stroke_width = None
+  let styles = styles.new()
   let transform =
     angle
     |> option.map(fn(angle) {
@@ -227,29 +186,12 @@ fn pad_to_element(pad: Pad) -> Element(a) {
   }
   let elem = case pad.shape {
     token.CirclePadShape ->
-      element.circle(
-        fill:,
-        stroke:,
-        stroke_width:,
-        transform:,
-        cx: ox,
-        cy: oy,
-        r: hw,
-      )
+      element.circle(styles:, transform:, cx: ox, cy: oy, r: hw)
     token.OvalPadShape ->
       case float.compare(w, h) {
-        order.Eq ->
-          element.circle(
-            fill:,
-            stroke:,
-            stroke_width:,
-            transform:,
-            cx: ox,
-            cy: oy,
-            r: hw,
-          )
+        order.Eq -> element.circle(styles:, transform:, cx: ox, cy: oy, r: hw)
         order.Lt ->
-          element.path(fill:, stroke:, stroke_width:, transform:, path: [
+          element.path(styles:, transform:, path: [
             path.MoveAbsolute(x: ox +. hw, y: oy +. hw -. hh),
             path.ArcCurveRelative(
               rx: hw,
@@ -273,7 +215,7 @@ fn pad_to_element(pad: Pad) -> Element(a) {
             path.ClosePath,
           ])
         order.Gt ->
-          element.path(fill:, stroke:, stroke_width:, transform:, path: [
+          element.path(styles:, transform:, path: [
             path.MoveAbsolute(x: ox +. hh -. hw, y: oy -. hh),
             path.ArcCurveRelative(
               rx: hh,
@@ -317,9 +259,7 @@ fn pad_to_element(pad: Pad) -> Element(a) {
       case rounding, pad.chamfer, chamfering {
         None, Some([]), _ | None, None, _ | None, _, None ->
           element.centered_rect(
-            fill:,
-            stroke:,
-            stroke_width:,
+            styles:,
             transform:,
             x: ox,
             y: oy,
@@ -332,9 +272,7 @@ fn pad_to_element(pad: Pad) -> Element(a) {
         -> {
           let radius = rounding *. float.min(w, h)
           element.centered_rounded_rect(
-            fill:,
-            stroke:,
-            stroke_width:,
+            styles:,
             transform:,
             x: ox,
             y: oy,
@@ -393,7 +331,7 @@ fn pad_to_element(pad: Pad) -> Element(a) {
             ]
             False -> [path.MoveAbsolute(x: ox -. hw, y: oy -. hh), ..path]
           }
-          element.path(fill:, stroke:, stroke_width:, transform:, path:)
+          element.path(styles:, transform:, path:)
         }
         Some(rounding), Some(corners), Some(chamfering) -> {
           let #(tl, tr, bl, br) = chamfered_corners(corners)
@@ -494,7 +432,7 @@ fn pad_to_element(pad: Pad) -> Element(a) {
               ..path
             ]
           }
-          element.path(fill:, stroke:, stroke_width:, transform:, path:)
+          element.path(styles:, transform:, path:)
         }
       }
     }
@@ -510,7 +448,7 @@ fn pad_to_element(pad: Pad) -> Element(a) {
             path.LineRelative(dx: no, dy: nh),
             path.ClosePath,
           ]
-          element.path(fill:, stroke:, stroke_width:, transform:, path:)
+          element.path(styles:, transform:, path:)
         }
         Some(token.XY(x: o, y: 0.0)) -> {
           let no = -1.0 *. o
@@ -522,13 +460,11 @@ fn pad_to_element(pad: Pad) -> Element(a) {
             path.LineRelative(dx: nw, dy: no),
             path.ClosePath,
           ]
-          element.path(fill:, stroke:, stroke_width:, transform:, path:)
+          element.path(styles:, transform:, path:)
         }
         _ ->
           element.centered_rect(
-            fill:,
-            stroke:,
-            stroke_width:,
+            styles:,
             transform:,
             x: ox,
             y: oy,
@@ -539,21 +475,11 @@ fn pad_to_element(pad: Pad) -> Element(a) {
     token.CustomPadShape ->
       case pad.custom_options {
         Some(token.CustomPadOptions(anchor: token.CircleAnchorPadShape, ..)) ->
-          element.circle(
-            fill:,
-            stroke:,
-            stroke_width:,
-            transform:,
-            cx: ox,
-            cy: oy,
-            r: hw,
-          )
+          element.circle(styles:, transform:, cx: ox, cy: oy, r: hw)
         Some(token.CustomPadOptions(anchor: token.RectangleAnchorPadShape, ..))
         | None ->
           element.centered_rect(
-            fill:,
-            stroke:,
-            stroke_width:,
+            styles:,
             transform:,
             x: ox,
             y: oy,
@@ -562,25 +488,22 @@ fn pad_to_element(pad: Pad) -> Element(a) {
           )
       }
   }
-  let #(fill, stroke, stroke_width) = case pad.type_ {
-    token.ThroughHolePadType -> #(Some(bg_col), Some("#E7B629"), Some(0.03333))
-    token.NpThroughHolePadType -> #(Some("#18C7D6"), None, None)
-    _ -> #(None, None, None)
+  let styles = case pad.type_ {
+    token.ThroughHolePadType ->
+      styles.new()
+      |> styles.with_fill(bg_col)
+      |> styles.with_stroke("#E7B629")
+      |> styles.with_stroke_width(0.06666)
+      |> styles.with_paint_order([styles.StrokeComponent])
+    token.NpThroughHolePadType -> styles.new() |> styles.with_fill("#18C7D6")
+    _ -> styles
   }
   case pad.drill {
     Some(token.PadDrillDefinition(False, Some(d), ..))
     | Some(token.PadDrillDefinition(True, Some(d), None, ..)) ->
       fragment([
         elem,
-        element.circle(
-          fill:,
-          stroke:,
-          stroke_width:,
-          transform:,
-          cx: x,
-          cy: y,
-          r: d /. 2.0,
-        ),
+        element.circle(styles:, transform:, cx: x, cy: y, r: d /. 2.0),
       ])
     Some(token.PadDrillDefinition(True, Some(w), Some(h), ..)) -> {
       let hw = w /. 2.0
@@ -590,18 +513,9 @@ fn pad_to_element(pad: Pad) -> Element(a) {
       fragment([
         elem,
         case float.compare(w, h) {
-          order.Eq ->
-            element.circle(
-              fill:,
-              stroke:,
-              stroke_width:,
-              transform:,
-              cx: x,
-              cy: y,
-              r: hw,
-            )
+          order.Eq -> element.circle(styles:, transform:, cx: x, cy: y, r: hw)
           order.Lt ->
-            element.path(fill:, stroke:, stroke_width:, transform:, path: [
+            element.path(styles:, transform:, path: [
               path.MoveAbsolute(x: x +. hw, y: y +. hw -. hh),
               path.ArcCurveRelative(
                 rx: hw,
@@ -625,7 +539,7 @@ fn pad_to_element(pad: Pad) -> Element(a) {
               path.ClosePath,
             ])
           order.Gt ->
-            element.path(fill:, stroke:, stroke_width:, transform:, path: [
+            element.path(styles:, transform:, path: [
               path.MoveAbsolute(x: x +. hh -. hw, y: y -. hh),
               path.ArcCurveRelative(
                 rx: hh,
